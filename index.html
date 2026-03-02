@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Podcast 播放器</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background: linear-gradient(145deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      color: #e8e8e8;
+    }
+
+    .player {
+      background: rgba(22, 33, 62, 0.85);
+      border-radius: 24px;
+      padding: 2.5rem;
+      max-width: 520px;
+      width: 100%;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 1.5rem;
+      color: #a8d8ea;
+      letter-spacing: 0.05em;
+    }
+
+    /* 等化器區域 */
+    .equalizer-wrap {
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      margin-bottom: 1rem;
+      min-height: 140px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+    }
+
+    .eq-bar {
+      width: 10px;
+      min-height: 6px;
+      background: linear-gradient(to top, #0f3460, #e94560);
+      border-radius: 5px 5px 0 0;
+      transition: height 0.08s ease-out;
+      flex-shrink: 0;
+    }
+
+    /* 控制按鈕列 */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .btn {
+      width: 52px;
+      height: 52px;
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      transition: transform 0.15s, box-shadow 0.15s;
+      background: linear-gradient(145deg, #1a1a2e, #16213e);
+      color: #a8d8ea;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 6px 20px rgba(233, 69, 96, 0.25);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-main {
+      width: 64px;
+      height: 64px;
+      font-size: 1.8rem;
+      background: linear-gradient(145deg, #e94560, #c73e54);
+      color: #fff;
+    }
+
+    /* 拖曳控制區 */
+    .slider-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .slider-group label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.5rem;
+      font-size: 0.9rem;
+      color: #8892a0;
+    }
+
+    .slider-group .value {
+      font-weight: 700;
+      color: #a8d8ea;
+      min-width: 4em;
+      text-align: right;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #e94560, #c73e54);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(233, 69, 96, 0.5);
+      transition: transform 0.15s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #e94560, #c73e54);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 2px 8px rgba(233, 69, 96, 0.5);
+    }
+
+    /* 進度條 */
+    .progress-group {
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-group .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #8892a0;
+      margin-bottom: 0.4rem;
+    }
+
+    .progress-slider {
+      width: 100%;
+      cursor: pointer;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (max-width: 520px) {
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.8rem;
+      color: #5a6475;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="player">
+    <h1>Podcast 播放器</h1>
+
+    <div class="equalizer-wrap" id="equalizer">
+      <!-- 等化器長條由 JS 產生 -->
+    </div>
+
+    <div class="progress-group">
+      <div class="time-row">
+        <span id="currentTime">0:00</span>
+        <span id="duration">0:00</span>
+      </div>
+      <input type="range" class="progress-slider" id="progress" min="0" max="100" value="0" step="0.1">
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="rewind" title="倒轉">⏪</button>
+      <button class="btn btn-main" id="playPause" title="播放/暫停">▶</button>
+      <button class="btn" id="forward" title="快轉">⏩</button>
+    </div>
+
+    <div class="row-2">
+      <div class="slider-group" style="margin-bottom: 0;">
+        <label>
+          <span>音量</span>
+          <span class="value" id="volumeValue">100%</span>
+        </label>
+        <input type="range" id="volume" min="0" max="100" value="100" step="1">
+      </div>
+
+      <div class="slider-group" style="margin-bottom: 0;">
+        <label>
+          <span>播放速度</span>
+          <span class="value" id="speedValue">1.0×</span>
+        </label>
+        <input type="range" id="speed" min="0" max="600" value="300" step="1">
+      </div>
+    </div>
+
+    <p class="hint">鍵盤：← 倒轉 · → 快轉 · ↑ 加速 · ↓ 減速</p>
+  </div>
+
+  <audio id="audio" src="podcast.mp3" preload="metadata"></audio>
+
+  <script>
+    const audio = document.getElementById('audio');
+    const playPauseBtn = document.getElementById('playPause');
+    const rewindBtn = document.getElementById('rewind');
+    const forwardBtn = document.getElementById('forward');
+    const volumeSlider = document.getElementById('volume');
+    const volumeValue = document.getElementById('volumeValue');
+    const speedSlider = document.getElementById('speed');
+    const speedValue = document.getElementById('speedValue');
+    const equalizerEl = document.getElementById('equalizer');
+    const progressSlider = document.getElementById('progress');
+    const currentTimeEl = document.getElementById('currentTime');
+    const durationEl = document.getElementById('duration');
+
+    const SEEK_AMOUNT = 10; // 秒
+    const MIN_SPEED = 1/3;
+    const MAX_SPEED = 3;
+    const EQ_BARS = 32;
+
+    // 將滑桿 0–600 對應到 1/3 – 3
+    function sliderToSpeed(v) {
+      const t = v / 600;
+      return MIN_SPEED + t * (MAX_SPEED - MIN_SPEED);
+    }
+    function speedToSlider(s) {
+      return Math.round(((s - MIN_SPEED) / (MAX_SPEED - MIN_SPEED)) * 600);
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || isNaN(sec)) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    let isSeeking = false;
+    function updateProgress() {
+      if (isSeeking) return;
+      const dur = audio.duration;
+      if (isFinite(dur) && dur > 0) {
+        durationEl.textContent = formatTime(dur);
+        const pct = (audio.currentTime / dur) * 100;
+        progressSlider.value = pct;
+      }
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+    }
+
+    progressSlider.addEventListener('mousedown', () => { isSeeking = true; });
+    progressSlider.addEventListener('mouseup', () => { isSeeking = false; });
+    progressSlider.addEventListener('touchstart', () => { isSeeking = true; });
+    progressSlider.addEventListener('touchend', () => { isSeeking = false; });
+    progressSlider.addEventListener('input', () => {
+      const pct = Number(progressSlider.value);
+      if (isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = (pct / 100) * audio.duration;
+        currentTimeEl.textContent = formatTime(audio.currentTime);
+      }
+    });
+
+    audio.addEventListener('timeupdate', updateProgress);
+    audio.addEventListener('loadedmetadata', updateProgress);
+    audio.addEventListener('durationchange', updateProgress);
+
+    function updatePlayPauseIcon() {
+      playPauseBtn.textContent = audio.paused ? '▶' : '⏸';
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (audio.paused) {
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+      updatePlayPauseIcon();
+    });
+
+    rewindBtn.addEventListener('click', () => {
+      audio.currentTime = Math.max(0, audio.currentTime - SEEK_AMOUNT);
+    });
+
+    forwardBtn.addEventListener('click', () => {
+      audio.currentTime = Math.min(audio.duration, audio.currentTime + SEEK_AMOUNT);
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      const v = volumeSlider.value;
+      audio.volume = v / 100;
+      volumeValue.textContent = v + '%';
+    });
+
+    speedSlider.addEventListener('input', () => {
+      const s = sliderToSpeed(Number(speedSlider.value));
+      audio.playbackRate = s;
+      speedValue.textContent = s === 1 ? '1.0×' : s.toFixed(1) + '×';
+    });
+
+    audio.addEventListener('play', updatePlayPauseIcon);
+    audio.addEventListener('pause', updatePlayPauseIcon);
+
+    // 鍵盤
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      switch (e.key) {
+        case 'ArrowRight':
+          e.preventDefault();
+          audio.currentTime = Math.min(audio.duration, audio.currentTime + SEEK_AMOUNT);
+          break;
+        case 'ArrowLeft':
+          e.preventDefault();
+          audio.currentTime = Math.max(0, audio.currentTime - SEEK_AMOUNT);
+          break;
+        case 'ArrowUp':
+          e.preventDefault();
+          const upSpeed = Math.min(MAX_SPEED, audio.playbackRate + 0.25);
+          audio.playbackRate = upSpeed;
+          speedSlider.value = speedToSlider(upSpeed);
+          speedValue.textContent = upSpeed === 1 ? '1.0×' : upSpeed.toFixed(1) + '×';
+          break;
+        case 'ArrowDown':
+          e.preventDefault();
+          const downSpeed = Math.max(MIN_SPEED, audio.playbackRate - 0.25);
+          audio.playbackRate = downSpeed;
+          speedSlider.value = speedToSlider(downSpeed);
+          speedValue.textContent = downSpeed === 1 ? '1.0×' : downSpeed.toFixed(1) + '×';
+          break;
+      }
+    });
+
+    // 等化器：file:// 因 CORS 無法用 Web Audio API，改用模擬動畫
+    const bars = [];
+    for (let i = 0; i < EQ_BARS; i++) {
+      const bar = document.createElement('div');
+      bar.className = 'eq-bar';
+      bar.style.height = '8px';
+      equalizerEl.appendChild(bar);
+      bars.push(bar);
+    }
+
+    const isFileProtocol = location.protocol === 'file:';
+    let audioCtx = null;
+    let analyser = null;
+    let dataArray = null;
+    let source = null;
+    let useSimulatedEq = isFileProtocol;
+    let zeroFrames = 0;
+
+    function initAudioContext() {
+      if (audioCtx) return;
+      try {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        analyser.smoothingTimeConstant = 0.7;
+        source = audioCtx.createMediaElementSource(audio);
+        source.connect(analyser);
+        analyser.connect(audioCtx.destination);
+        dataArray = new Uint8Array(analyser.frequencyBinCount);
+        useSimulatedEq = false;
+      } catch (e) {
+        useSimulatedEq = true;
+      }
+    }
+
+    // 模擬等化器：播放時波浪動畫，暫停時收斂
+    let simPhase = 0;
+    let lastSimHeights = Array.from({ length: EQ_BARS }, () => 8);
+    function getSimulatedHeights() {
+      if (audio.paused) return lastSimHeights;
+      simPhase += 0.12;
+      const heights = [];
+      const base = 0.6;
+      const amp = 0.5;
+      for (let i = 0; i < EQ_BARS; i++) {
+        const wave = Math.sin(simPhase + i * 0.35) * 0.5 + Math.sin(simPhase * 1.3 + i * 0.2) * 0.3;
+        const h = Math.max(6, Math.min(100, (base + amp * (wave + 0.5)) * 100 + 8));
+        heights.push(h);
+      }
+      lastSimHeights = heights;
+      return heights;
+    }
+
+    function animateEq() {
+      // 沒播放音訊時保持不動（凍結在最後一幀；初始為最低高度）
+      if (audio.paused) {
+        requestAnimationFrame(animateEq);
+        return;
+      }
+      if (useSimulatedEq) {
+        const heights = getSimulatedHeights();
+        bars.forEach((b, i) => { b.style.height = heights[i] + 'px'; });
+      } else if (analyser && dataArray) {
+        analyser.getByteFrequencyData(dataArray);
+        const sum = dataArray.reduce((a, v) => a + v, 0);
+        if (sum === 0) {
+          zeroFrames++;
+          if (zeroFrames > 30) {
+            useSimulatedEq = true;
+            zeroFrames = 0;
+          }
+        } else {
+          zeroFrames = 0;
+        }
+        if (!useSimulatedEq) {
+          const step = Math.floor(dataArray.length / EQ_BARS);
+          for (let i = 0; i < EQ_BARS; i++) {
+            const idx = Math.min(i * step, dataArray.length - 1);
+            const v = dataArray[idx];
+            const h = Math.max(6, Math.min(100, (v / 255) * 100 + 8));
+            bars[i].style.height = h + 'px';
+          }
+        }
+      } else {
+        bars.forEach(b => { b.style.height = '8px'; });
+      }
+      requestAnimationFrame(animateEq);
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      if (!audio.paused && !isFileProtocol) initAudioContext();
+    });
+    audio.addEventListener('play', () => {
+      if (!isFileProtocol) initAudioContext();
+    });
+
+    animateEq();
+  </script>
+</body>
+</html>
